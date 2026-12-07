@@ -1,0 +1,8 @@
+{
+  "name": "Ads Pro",
+  "description": "Multi-service booking app with Google Sign-In, customer registration, admin WhatsApp link configuration, and instant provider dispatch.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

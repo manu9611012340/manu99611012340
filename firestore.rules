@@ -1,0 +1,464 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWhatsAppPrefixedLink(link) {
+      return link is string &&
+             link.size() >= 17 &&
+             link.size() <= 500 &&
+             link.matches('^https://wa\\.me/\\+91.*');
+    }
+
+    function isValidGoogleMapsLink(link) {
+      return link is string &&
+             link.size() >= 20 &&
+             link.size() <= 500 &&
+             link.matches('^https://(www\\.google\\.com/maps|maps\\.google\\.com|maps\\.app\\.goo\\.gl).*');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email == 'manu9611012340@gmail.com' &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // Validation Blueprints
+    function isValidCustomerProfile(data) {
+      return data.keys().hasAll([
+               'userId', 'email', 'name', 'mobileNumber',
+               'address', 'location', 'registrationCompleted',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'email', 'name', 'mobileNumber', 'whatsappLink',
+               'address', 'location', 'googleMapsLink', 'registrationCompleted',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.userId) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 25 &&
+             (!('whatsappLink' in data) || data.whatsappLink == null || isValidWhatsAppPrefixedLink(data.whatsappLink)) &&
+             data.address is string && data.address.size() >= 3 && data.address.size() <= 300 &&
+             data.location is string && data.location.size() >= 2 && data.location.size() <= 200 &&
+             (!('googleMapsLink' in data) || data.googleMapsLink == null || isValidGoogleMapsLink(data.googleMapsLink)) &&
+             data.registrationCompleted is bool && data.registrationCompleted == true &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll([
+               'settingId', 'whatsappPrefix', 'defaultWhatsappLink',
+               'businessName', 'autoFollowUpEnabled', 'updatedByUid',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'settingId', 'whatsappPrefix', 'defaultWhatsappLink',
+               'businessName', 'autoFollowUpEnabled',
+               'offlinePersistenceEnabled', 'realtimeAutoSyncEnabled',
+               'newsPageLink', 'newsPageIconBase64', 'updatedByUid', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.settingId) &&
+             isValidWhatsAppPrefixedLink(data.whatsappPrefix) &&
+             isValidWhatsAppPrefixedLink(data.defaultWhatsappLink) &&
+             data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
+             data.autoFollowUpEnabled is bool &&
+             (!('offlinePersistenceEnabled' in data) || data.offlinePersistenceEnabled == null || data.offlinePersistenceEnabled is bool) &&
+             (!('realtimeAutoSyncEnabled' in data) || data.realtimeAutoSyncEnabled == null || data.realtimeAutoSyncEnabled is bool) &&
+             (!('newsPageLink' in data) || data.newsPageLink == null || (data.newsPageLink is string && data.newsPageLink.size() <= 500)) &&
+             (!('newsPageIconBase64' in data) || data.newsPageIconBase64 == null || (data.newsPageIconBase64 is string && data.newsPageIconBase64.size() <= 400000)) &&
+             isValidId(data.updatedByUid) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServiceConfig(data) {
+      return data.keys().hasAll([
+               'serviceId', 'serviceName', 'whatsappLink',
+               'whatsappNumber', 'providerName', 'providerUid',
+               'isActive', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'serviceId', 'serviceName', 'whatsappLink',
+               'whatsappNumber', 'instantCallNumber', 'providerName', 'providerUid',
+               'iconBase64', 'sortOrder',
+               'isActive', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.serviceId) &&
+             data.serviceName is string && data.serviceName.size() >= 1 && data.serviceName.size() <= 100 &&
+             isValidWhatsAppPrefixedLink(data.whatsappLink) &&
+             data.whatsappNumber is string && data.whatsappNumber.size() >= 3 && data.whatsappNumber.size() <= 30 &&
+             (!('instantCallNumber' in data) || data.instantCallNumber == null || (data.instantCallNumber is string && data.instantCallNumber.size() <= 30)) &&
+             data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 100 &&
+             isValidId(data.providerUid) &&
+             (!('iconBase64' in data) || data.iconBase64 == null || (data.iconBase64 is string && data.iconBase64.size() <= 400000)) &&
+             (!('sortOrder' in data) || data.sortOrder == null || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000)) &&
+             data.isActive is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+               'userId', 'bookingCode', 'serviceId', 'serviceName',
+               'customerName', 'customerMobile', 'customerAddress',
+               'customerLocation', 'providerWhatsapp', 'status',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'bookingCode', 'serviceId', 'serviceName',
+               'customerName', 'customerMobile', 'customerWhatsappLink',
+               'customerAddress', 'customerLocation', 'customerGoogleMapsLink', 'notes',
+               'providerWhatsapp', 'assignedProviderUid', 'status',
+               'providerResponseNote', 'respondedBy', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.userId) &&
+             data.bookingCode is string && data.bookingCode.size() >= 4 && data.bookingCode.size() <= 20 &&
+             isValidId(data.serviceId) &&
+             data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 100 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100 &&
+             data.customerMobile is string && data.customerMobile.size() >= 6 && data.customerMobile.size() <= 25 &&
+             (!('customerWhatsappLink' in data) || data.customerWhatsappLink == null || isValidWhatsAppPrefixedLink(data.customerWhatsappLink)) &&
+             data.customerAddress is string && data.customerAddress.size() >= 3 && data.customerAddress.size() <= 300 &&
+             data.customerLocation is string && data.customerLocation.size() >= 2 && data.customerLocation.size() <= 200 &&
+             (!('customerGoogleMapsLink' in data) || data.customerGoogleMapsLink == null || isValidGoogleMapsLink(data.customerGoogleMapsLink)) &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 500)) &&
+             isValidWhatsAppPrefixedLink(data.providerWhatsapp) &&
+             (!('assignedProviderUid' in data) || data.assignedProviderUid == null || isValidId(data.assignedProviderUid)) &&
+             data.status is string && data.status in ['PENDING', 'CONFIRMED', 'REJECTED', 'CANCELLED'] &&
+             (!('providerResponseNote' in data) || data.providerResponseNote == null || (data.providerResponseNote is string && data.providerResponseNote.size() <= 500)) &&
+             (!('respondedBy' in data) || data.respondedBy == null || (data.respondedBy is string && data.respondedBy.size() >= 2 && data.respondedBy.size() <= 120)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['adminId', 'email', 'grantedBy', 'createdAt']) &&
+             data.keys().hasOnly(['adminId', 'email', 'grantedBy', 'createdAt']) &&
+             isValidId(data.adminId) &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             isValidId(data.grantedBy) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidServiceCardMenu(data) {
+      return data.keys().hasAll([
+               'menuId', 'menuName', 'ownerUid', 'isActive', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'menuId', 'menuName', 'iconBase64', 'ownerUid', 'sortOrder',
+               'isActive', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.menuId) &&
+             data.menuName is string && data.menuName.size() >= 1 && data.menuName.size() <= 80 &&
+             (!('iconBase64' in data) || data.iconBase64 == null || (data.iconBase64 is string && data.iconBase64.size() <= 400000)) &&
+             isValidId(data.ownerUid) &&
+             (!('sortOrder' in data) || data.sortOrder == null || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000)) &&
+             data.isActive is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServiceProfileCard(data) {
+      return data.keys().hasAll([
+               'cardId', 'menuId', 'name', 'details', 'mobileNumber',
+               'ownerUid', 'isActive', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'cardId', 'menuId', 'name', 'details', 'mobileNumber',
+               'photoBase64', 'ownerUid', 'sortOrder', 'isActive',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidId(data.cardId) &&
+             isValidId(data.menuId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.details is string && data.details.size() <= 500 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 6 && data.mobileNumber.size() <= 30 &&
+             (!('photoBase64' in data) || data.photoBase64 == null || (data.photoBase64 is string && data.photoBase64.size() <= 400000)) &&
+             isValidId(data.ownerUid) &&
+             (!('sortOrder' in data) || data.sortOrder == null || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000)) &&
+             data.isActive is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. Customer Profiles (PII Isolated to Owner or Verified Admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() &&
+                    isValidId(userId) &&
+                    (request.auth.uid == userId || isAdmin());
+
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidCustomerProfile(incoming()) && (
+                         (request.auth.uid == userId && incoming().userId == request.auth.uid) ||
+                         (isAdmin() && incoming().userId == userId)
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidCustomerProfile(incoming()) &&
+                       isValidId(userId) &&
+                       (request.auth.uid == userId || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'name', 'mobileNumber', 'whatsappLink',
+                         'address', 'location', 'googleMapsLink', 'registrationCompleted',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(userId) &&
+                       (request.auth.uid == userId || isAdmin());
+    }
+
+    // 2. Global Admin Settings (Real-time sync via single document whatsapp_config, no list)
+    match /admin_settings/{settingId} {
+      allow get: if isSignedIn() &&
+                    isValidId(settingId) &&
+                    settingId == 'whatsapp_config';
+
+      allow create: if isSignedIn() &&
+                       isValidId(settingId) &&
+                       settingId == 'whatsapp_config' &&
+                       incoming().settingId == settingId &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       isValidAdminSettings(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidAdminSettings(incoming()) &&
+                       isValidId(settingId) &&
+                       settingId == 'whatsapp_config' &&
+                       incoming().settingId == existing().settingId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedByUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'whatsappPrefix', 'defaultWhatsappLink',
+                         'businessName', 'autoFollowUpEnabled',
+                         'offlinePersistenceEnabled', 'realtimeAutoSyncEnabled',
+                         'newsPageLink', 'newsPageIconBase64', 'updatedByUid', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(settingId) &&
+                       isAdmin();
+    }
+
+    // 3. Service Configurations (Real-time sync for built-in & custom uploaded services)
+    match /service_configs/{serviceId} {
+      allow get: if isSignedIn() &&
+                    isValidId(serviceId);
+
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(serviceId) &&
+                       serviceId.matches('^service_[a-zA-Z0-9_]{1,64}$') &&
+                       incoming().serviceId == serviceId &&
+                       incoming().providerUid == request.auth.uid &&
+                       isValidServiceConfig(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidServiceConfig(incoming()) &&
+                       isValidId(serviceId) &&
+                       serviceId.matches('^service_[a-zA-Z0-9_]{1,64}$') &&
+                       incoming().serviceId == existing().serviceId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().providerUid == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'serviceName', 'whatsappLink', 'whatsappNumber', 'instantCallNumber',
+                         'providerName', 'providerUid', 'iconBase64', 'sortOrder',
+                         'isActive', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(serviceId) &&
+                       isAdmin();
+    }
+
+    // 4. Service Bookings (Requires Completed Registration on Create + Terminal State Locking)
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() &&
+                    isValidId(bookingId) &&
+                    (isAdmin() ||
+                     (resource != null &&
+                      (existing().userId == request.auth.uid ||
+                       ('assignedProviderUid' in existing() && existing().assignedProviderUid == request.auth.uid))));
+
+      allow list: if isSignedIn() &&
+                     (isAdmin() ||
+                      existing().userId == request.auth.uid ||
+                      ('assignedProviderUid' in existing() && existing().assignedProviderUid == request.auth.uid));
+
+      allow create: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) && (
+                         (incoming().userId == request.auth.uid &&
+                          incoming().status == 'PENDING' &&
+                          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.registrationCompleted == true) ||
+                         isAdmin()
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidBooking(incoming()) &&
+                       isValidId(bookingId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().bookingCode == existing().bookingCode &&
+                       incoming().serviceId == existing().serviceId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Verified Admin status management or JSON backup restore
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'serviceName', 'customerName', 'customerMobile',
+                            'customerWhatsappLink', 'customerAddress', 'customerLocation',
+                            'customerGoogleMapsLink', 'notes', 'providerWhatsapp',
+                            'assignedProviderUid', 'status', 'providerResponseNote',
+                            'respondedBy', 'updatedAt'
+                          ])) ||
+                         // Action 2: Assigned Service Provider confirms or rejects a PENDING booking
+                         (existing().status == 'PENDING' &&
+                          ('assignedProviderUid' in existing()) &&
+                          existing().assignedProviderUid == request.auth.uid &&
+                          incoming().status in ['CONFIRMED', 'REJECTED'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'providerResponseNote', 'respondedBy', 'updatedAt'
+                          ])) ||
+                         // Action 3: Customer cancels their own PENDING booking
+                         (existing().status == 'PENDING' &&
+                          existing().userId == request.auth.uid &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'updatedAt'
+                          ])) ||
+                         // Action 4: Registered WhatsApp provider callback / verified reply on PENDING booking
+                         (existing().status == 'PENDING' &&
+                          existing().userId == request.auth.uid &&
+                          incoming().status in ['CONFIRMED', 'REJECTED'] &&
+                          ('respondedBy' in incoming()) &&
+                          incoming().respondedBy is string &&
+                          incoming().respondedBy.size() >= 2 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'providerResponseNote', 'respondedBy', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       isAdmin();
+    }
+
+    // 5. Trusted Admin Membership Collection
+    match /admins/{adminId} {
+      allow get: if isSignedIn() &&
+                    isValidId(adminId) &&
+                    (request.auth.uid == adminId || isBootstrappedAdmin());
+
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isBootstrappedAdmin() &&
+                       isValidId(adminId) &&
+                       incoming().adminId == adminId &&
+                       incoming().grantedBy == request.auth.uid &&
+                       isValidAdminRecord(incoming());
+
+      allow delete: if isBootstrappedAdmin() &&
+                       isValidId(adminId);
+    }
+
+    // 6. Service Card List Menus (e.g. "Taxi")
+    match /service_card_menus/{menuId} {
+      allow get: if isSignedIn() && isValidId(menuId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(menuId) &&
+                       menuId.matches('^menu_[a-zA-Z0-9_]{1,64}$') &&
+                       incoming().menuId == menuId &&
+                       incoming().ownerUid == request.auth.uid &&
+                       isValidServiceCardMenu(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(menuId) &&
+                       menuId.matches('^menu_[a-zA-Z0-9_]{1,64}$') &&
+                       isValidServiceCardMenu(incoming()) &&
+                       incoming().menuId == existing().menuId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'menuName', 'iconBase64', 'ownerUid', 'sortOrder',
+                         'isActive', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(menuId) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // 7. Service Profile Cards inside each Service Card Menu
+    match /service_profile_cards/{cardId} {
+      allow get: if isSignedIn() && isValidId(cardId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(cardId) &&
+                       cardId.matches('^card_[a-zA-Z0-9_]{1,64}$') &&
+                       incoming().cardId == cardId &&
+                       incoming().ownerUid == request.auth.uid &&
+                       isValidServiceProfileCard(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(cardId) &&
+                       cardId.matches('^card_[a-zA-Z0-9_]{1,64}$') &&
+                       isValidServiceProfileCard(incoming()) &&
+                       incoming().cardId == existing().cardId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'menuId', 'name', 'details', 'mobileNumber',
+                         'photoBase64', 'ownerUid', 'sortOrder',
+                         'isActive', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(cardId) &&
+                       (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+  }
+}

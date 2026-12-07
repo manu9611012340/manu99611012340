@@ -1,0 +1,388 @@
+{
+  "entities": {
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Registered customer profile required prior to booking any service.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "email": {
+          "type": "string",
+          "description": "Authenticated Google account email."
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer full name."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Customer mobile phone number with +91 country code."
+        },
+        "whatsappLink": {
+          "type": "string",
+          "description": "Customer direct WhatsApp link prefixed with https://wa.me/+91."
+        },
+        "address": {
+          "type": "string",
+          "description": "Customer full street address."
+        },
+        "location": {
+          "type": "string",
+          "description": "Customer city, area, or GPS coordinates."
+        },
+        "googleMapsLink": {
+          "type": "string",
+          "description": "Auto-saved Google Maps location link for the customer."
+        },
+        "registrationCompleted": {
+          "type": "boolean",
+          "description": "True once name, mobileNumber, address, and location are provided."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "name",
+        "mobileNumber",
+        "address",
+        "location",
+        "registrationCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Global Admin settings synced in real time to Firestore, including the https://wa.me/+91 prefix.",
+      "type": "object",
+      "properties": {
+        "settingId": {
+          "type": "string",
+          "description": "Identifier of the settings document (whatsapp_config)."
+        },
+        "whatsappPrefix": {
+          "type": "string",
+          "description": "Standard WhatsApp URL prefix (https://wa.me/+91)."
+        },
+        "defaultWhatsappLink": {
+          "type": "string",
+          "description": "Fallback direct WhatsApp link starting with https://wa.me/+91."
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Display name used in WhatsApp booking dispatches."
+        },
+        "autoFollowUpEnabled": {
+          "type": "boolean",
+          "description": "Whether confirming/rejecting automatically opens customer WhatsApp follow-up."
+        },
+        "offlinePersistenceEnabled": {
+          "type": "boolean",
+          "description": "Whether Firestore local cache & offline persistence mode is enabled."
+        },
+        "realtimeAutoSyncEnabled": {
+          "type": "boolean",
+          "description": "Whether Admin edits auto-sync immediately to Cloud Firestore."
+        },
+        "newsPageLink": {
+          "type": "string",
+          "description": "URL or app deep link opened when tapping the C-NEWS banner at the top of the home page."
+        },
+        "newsPageIconBase64": {
+          "type": "string",
+          "description": "Optional Base64-encoded custom banner image for the News Page icon uploaded from Gallery."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "UID of the authenticated user who saved the admin settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "settingId",
+        "whatsappPrefix",
+        "defaultWhatsappLink",
+        "businessName",
+        "autoFollowUpEnabled",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceConfig": {
+      "title": "ServiceConfig",
+      "description": "Admin-configured WhatsApp routing link (https://wa.me/+91...) and provider metadata for each service.",
+      "type": "object",
+      "properties": {
+        "serviceId": {
+          "type": "string",
+          "description": "Unique service identifier (service_1 through service_12)."
+        },
+        "serviceName": {
+          "type": "string",
+          "description": "Display name of the service."
+        },
+        "whatsappLink": {
+          "type": "string",
+          "description": "Direct WhatsApp link prefixed with https://wa.me/+91."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "description": "Phone number with +91 prefix for WhatsApp dispatch."
+        },
+        "instantCallNumber": {
+          "type": "string",
+          "description": "Optional direct calling number displayed as an instant call button on the service."
+        },
+        "providerName": {
+          "type": "string",
+          "description": "Name of the assigned service provider or desk."
+        },
+        "providerUid": {
+          "type": "string",
+          "description": "Firebase UID of the admin/provider who saved this configuration."
+        },
+        "iconBase64": {
+          "type": "string",
+          "description": "Optional Base64-encoded gallery icon image for the service."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Optional display sort order for the service."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the service is active and displayed in the catalog."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "serviceId",
+        "serviceName",
+        "whatsappLink",
+        "whatsappNumber",
+        "providerName",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Service booking created by a registered customer and tracked through provider confirmation or rejection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the customer who made the booking."
+        },
+        "bookingCode": {
+          "type": "string",
+          "description": "Human-readable short reference code included in WhatsApp dispatch."
+        },
+        "serviceId": {
+          "type": "string",
+          "description": "Identifier of the booked service."
+        },
+        "serviceName": {
+          "type": "string",
+          "description": "Title of the booked service."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Snapshot of customer name at booking time."
+        },
+        "customerMobile": {
+          "type": "string",
+          "description": "Snapshot of customer mobile number."
+        },
+        "customerWhatsappLink": {
+          "type": "string",
+          "description": "Customer direct WhatsApp link prefixed with https://wa.me/+91."
+        },
+        "customerAddress": {
+          "type": "string",
+          "description": "Snapshot of customer street address."
+        },
+        "customerLocation": {
+          "type": "string",
+          "description": "Snapshot of customer location."
+        },
+        "customerGoogleMapsLink": {
+          "type": "string",
+          "description": "Google Maps location link included in WhatsApp dispatch to the service provider."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional customer instructions or preferred timing."
+        },
+        "providerWhatsapp": {
+          "type": "string",
+          "description": "Configured WhatsApp link prefixed with https://wa.me/+91."
+        },
+        "assignedProviderUid": {
+          "type": "string",
+          "description": "Optional UID of the service provider assigned to respond."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "CONFIRMED", "REJECTED", "CANCELLED"],
+          "description": "Real-time booking lifecycle status."
+        },
+        "providerResponseNote": {
+          "type": "string",
+          "description": "Optional message from the service provider when confirming or rejecting."
+        },
+        "respondedBy": {
+          "type": "string",
+          "description": "Label or identifier of the provider/admin who responded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "bookingCode",
+        "serviceId",
+        "serviceName",
+        "customerName",
+        "customerMobile",
+        "customerAddress",
+        "customerLocation",
+        "providerWhatsapp",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator membership document.",
+      "type": "object",
+      "properties": {
+        "adminId": {
+          "type": "string",
+          "description": "UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the administrator."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the bootstrapped admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["adminId", "email", "grantedBy", "createdAt"]
+    },
+    "ServiceCardMenu": {
+      "title": "ServiceCardMenu",
+      "description": "Admin-created Service Card List Menu (e.g. Taxi) that groups provider profile cards.",
+      "type": "object",
+      "properties": {
+        "menuId": { "type": "string" },
+        "menuName": { "type": "string" },
+        "iconBase64": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["menuId", "menuName", "ownerUid", "isActive", "createdAt", "updatedAt"]
+    },
+    "ServiceProfileCard": {
+      "title": "ServiceProfileCard",
+      "description": "Provider profile card inside a Service Card List Menu with photo, name, details, and direct-call mobile number.",
+      "type": "object",
+      "properties": {
+        "cardId": { "type": "string" },
+        "menuId": { "type": "string" },
+        "name": { "type": "string" },
+        "details": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cardId", "menuId", "name", "details", "mobileNumber", "ownerUid", "isActive", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "CustomerProfile",
+      "description": "Customer registration profiles isolated per userId."
+    },
+    "/admin_settings/{settingId}": {
+      "schema": "AdminSettings",
+      "description": "Global Admin configuration synced in real time to Firestore."
+    },
+    "/service_configs/{serviceId}": {
+      "schema": "ServiceConfig",
+      "description": "Admin-configured WhatsApp links (https://wa.me/+91...) for each of the 12 services."
+    },
+    "/service_card_menus/{menuId}": {
+      "schema": "ServiceCardMenu",
+      "description": "Service Card List Menus created by Admin (e.g. Taxi)."
+    },
+    "/service_profile_cards/{cardId}": {
+      "schema": "ServiceProfileCard",
+      "description": "Profile cards with photo, name, details, and mobile number inside each menu."
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Customer service bookings with real-time WhatsApp provider status tracking."
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminRecord",
+      "description": "Trusted admin role lookup collection."
+    }
+  }
+}
